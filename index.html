@@ -1,0 +1,385 @@
+{% extends 'base.html' %}
+{% load ad_tags %}
+
+{% block content %}
+<!-- ============================================================
+     DESKTOP: Hero News Grid (hidden on mobile)
+     ============================================================ -->
+<div class="row mb-5 g-2 desktop-hero-section">
+    <!-- Main Big Story -->
+    <div class="col-lg-6 col-md-12">
+        {% with main_story=featured_news|first %}
+        {% if main_story %}
+        <a href="{% url 'news:detail' main_story.slug %}" class="text-decoration-none">
+            <div class="hero-news" style="background-color: #333; {% if main_story.featured_image %}background-image: url('{{ main_story.featured_image.url }}');{% else %}background-image: linear-gradient(45deg, #2c3e50, #000000);{% endif %}">
+                <div class="hero-overlay">
+                    <span class="badge bg-danger mb-2">{{ main_story.category.name }}</span>
+                    <h2 class="h3 mb-1 fw-bold">{{ main_story.title }}</h2>
+                    <p class="mb-0 text-light d-none d-md-block">{{ main_story.summary }}</p>
+                </div>
+            </div>
+        </a>
+        {% endif %}
+        {% endwith %}
+    </div>
+    
+    <!-- Side Stories Grid -->
+    <div class="col-lg-6 col-md-12">
+        <div class="row g-2 h-100">
+            {% for news in featured_news|slice:"1:5" %}
+            <div class="col-6">
+                <a href="{% url 'news:detail' news.slug %}" class="text-decoration-none">
+                    <div class="hero-news" style="min-height: 195px; background-color: #444; {% if news.featured_image %}background-image: url('{{ news.featured_image.url }}');{% else %}background-image: linear-gradient(135deg, #34495e, #2c3e50);{% endif %}">
+                        <div class="hero-overlay p-2">
+                            <span class="badge bg-primary mb-1">{{ news.category.name }}</span>
+                            <h6 class="fw-bold mb-0 lh-sm">{{ news.title }}</h6>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% empty %}
+            <div class="col-12 h-100 d-flex align-items-center justify-content-center bg-light border text-muted small">
+                Additional featured stories will appear here.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     MOBILE: Hero News Carousel (hidden on desktop)
+     ============================================================ -->
+<div class="mobile-only" style="display: none;">
+
+    <!-- Mobile Hero Carousel -->
+    <div id="mobileHeroCarousel" class="carousel slide mobile-hero-carousel" data-bs-ride="carousel" data-bs-interval="4000">
+        <div class="carousel-indicators">
+            {% for news in featured_news %}
+            <button type="button" data-bs-target="#mobileHeroCarousel" data-bs-slide-to="{{ forloop.counter0 }}" {% if forloop.first %}class="active" aria-current="true"{% endif %} aria-label="Slide {{ forloop.counter }}"></button>
+            {% endfor %}
+        </div>
+        <div class="carousel-inner">
+            {% for news in featured_news %}
+            <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                <a href="{% url 'news:detail' news.slug %}" class="text-decoration-none">
+                    {% if news.featured_image %}
+                    <img src="{{ news.featured_image.url }}" alt="{{ news.title }}">
+                    {% else %}
+                    <div style="width:100%;height:100%;background:linear-gradient(45deg,#2c3e50,#000);"></div>
+                    {% endif %}
+                    <div class="hero-carousel-overlay">
+                        <span class="badge bg-danger">{{ news.category.name }}</span>
+                        <h3>{{ news.title }}</h3>
+                        <div class="hero-carousel-meta">
+                            <span><i class="bi bi-clock"></i> {{ news.published_at|timesince }} ago</span>
+                            <span><i class="bi bi-eye"></i> {{ news.views|default:"0" }}</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Mobile: Video News Section -->
+    <div class="mobile-section-header">
+        <h5>Video News</h5>
+        <a href="#">See More <i class="bi bi-chevron-right"></i></a>
+    </div>
+    <div class="mobile-video-scroller">
+        {% for news in latest_news|slice:":8" %}
+        <a href="{% url 'news:detail' news.slug %}" class="mobile-video-card">
+            <div class="mobile-video-thumb">
+                {% if news.featured_image %}
+                <img src="{{ news.featured_image.url }}" alt="{{ news.title }}">
+                {% else %}
+                <div style="width:100%;height:100%;background:#ccc;"></div>
+                {% endif %}
+                <div class="mobile-video-play"><i class="bi bi-play-fill"></i></div>
+                <span class="mobile-video-duration">{{ news.published_at|date:"i:s" }}</span>
+            </div>
+            <div class="mobile-video-title">{{ news.title }}</div>
+            <div class="mobile-video-views">{{ news.views|default:"0" }} views</div>
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Mobile: Sidebar Top Ad -->
+    <div class="mobile-ad-banner">
+        {% get_ad 'sidebar_top' as mobile_sidebar_top_ad %}
+        {% if mobile_sidebar_top_ad %}
+            <a href="{% url 'ads:click' mobile_sidebar_top_ad.id %}" target="_blank">
+                <img src="{{ mobile_sidebar_top_ad.image.url }}" alt="{{ mobile_sidebar_top_ad.title }}">
+            </a>
+        {% else %}
+            <div class="ad-placeholder">Advertisement (300×250)</div>
+        {% endif %}
+    </div>
+
+    <!-- Mobile: Categories Grid -->
+    <div class="mobile-section-header">
+        <h5>Categories</h5>
+    </div>
+    <div class="mobile-categories-grid">
+        {% for cat in all_categories %}
+        <a href="{% url 'news:category' cat.slug %}" class="mobile-cat-item">
+            <div class="mobile-cat-icon cat-news">
+                {% if cat.icon %}
+                <img src="{{ cat.icon.url }}" alt="{{ cat.name }}">
+                {% else %}
+                <i class="bi bi-newspaper"></i>
+                {% endif %}
+            </div>
+            <span class="mobile-cat-label">{{ cat.name }}</span>
+        </a>
+        {% endfor %}
+        <a href="{% url 'jobs:list' %}" class="mobile-cat-item">
+            <div class="mobile-cat-icon cat-jobs"><i class="bi bi-briefcase-fill"></i></div>
+            <span class="mobile-cat-label">Jobs</span>
+        </a>
+        <a href="{% url 'events:list' %}" class="mobile-cat-item">
+            <div class="mobile-cat-icon cat-events"><i class="bi bi-calendar-event-fill"></i></div>
+            <span class="mobile-cat-label">Events</span>
+        </a>
+        <a href="{% url 'obituaries:list' %}" class="mobile-cat-item">
+            <div class="mobile-cat-icon cat-obituaries"><i class="bi bi-flower1"></i></div>
+            <span class="mobile-cat-label">Obituaries</span>
+        </a>
+        <a href="{% url 'classifieds:list' %}" class="mobile-cat-item">
+            <div class="mobile-cat-icon cat-classifieds"><i class="bi bi-megaphone-fill"></i></div>
+            <span class="mobile-cat-label">Classifieds</span>
+        </a>
+    </div>
+
+    <!-- Mobile: Mid-page Ad Banner -->
+    <div class="mobile-ad-banner">
+        {% get_ad 'between_posts' as mobile_mid_ad %}
+        {% if mobile_mid_ad %}
+            <a href="{% url 'ads:click' mobile_mid_ad.id %}" target="_blank">
+                <img src="{{ mobile_mid_ad.image.url }}" alt="{{ mobile_mid_ad.title }}">
+            </a>
+        {% else %}
+            <div class="ad-placeholder">Advertisement</div>
+        {% endif %}
+    </div>
+
+    <!-- Mobile: Latest News List -->
+    <div class="mobile-section-header">
+        <h5>Latest News</h5>
+        <a href="#">See More <i class="bi bi-chevron-right"></i></a>
+    </div>
+    <div class="mobile-news-list">
+        {% for news in latest_news %}
+        <a href="{% url 'news:detail' news.slug %}" class="mobile-news-item">
+            <div class="mobile-news-img">
+                {% if news.featured_image %}
+                <img src="{{ news.featured_image.url }}" alt="{{ news.title }}">
+                {% else %}
+                <div style="width:100%;height:100%;background:#e0e0e0;"></div>
+                {% endif %}
+            </div>
+            <div class="mobile-news-body">
+                <h6>{{ news.title }}</h6>
+                <div class="mobile-news-meta">
+                    <span class="cat-badge">{{ news.category.name }}</span>
+                    <span><i class="bi bi-clock"></i> {{ news.published_at|timesince }} ago</span>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Mobile: Sidebar Middle Ad -->
+    <div class="mobile-ad-banner">
+        {% get_ad 'sidebar_middle' as mobile_sidebar_mid_ad %}
+        {% if mobile_sidebar_mid_ad %}
+            <a href="{% url 'ads:click' mobile_sidebar_mid_ad.id %}" target="_blank">
+                <img src="{{ mobile_sidebar_mid_ad.image.url }}" alt="{{ mobile_sidebar_mid_ad.title }}">
+            </a>
+        {% else %}
+            <div class="ad-placeholder">Advertisement (300×600)</div>
+        {% endif %}
+    </div>
+
+    <!-- Mobile: Social Connect Bar -->
+    <div class="mobile-social-bar">
+        <span>Connect with us</span>
+        <a href="#"><i class="bi bi-facebook"></i></a>
+        <a href="#"><i class="bi bi-instagram"></i></a>
+        <a href="#"><i class="bi bi-youtube"></i></a>
+        <a href="#"><i class="bi bi-twitter-x"></i></a>
+        <a href="#"><i class="bi bi-whatsapp"></i></a>
+        <a href="#"><i class="bi bi-telegram"></i></a>
+    </div>
+</div>
+
+<!-- ============================================================
+     DESKTOP: Main 2-Column Layout (hidden on mobile)
+     ============================================================ -->
+<div class="row">
+    <!-- Left Content Column -->
+    <div class="col-lg-8 desktop-latest-news">
+        
+        <!-- Section: Latest News -->
+        <h4 class="widget-title">Latest Updates</h4>
+        <div class="row mb-4">
+            {% for news in latest_news %}
+            <div class="col-md-6 mb-3">
+                <div class="card news-card h-100">
+                    <div class="row g-0">
+                        <div class="col-4 bg-light" style="min-height: 100px; {% if news.featured_image %}background-image: url('{{ news.featured_image.url }}'); background-size: cover;{% else %}background: #eee url('https://placehold.co/100x100/EEE/999?text=News'); background-size: cover;{% endif %}">
+                        </div>
+                        <div class="col-8">
+                            <div class="card-body py-2 px-3">
+                                <small class="text-muted d-block mb-1">{{ news.published_at|timesince }} ago</small>
+                                <h6 class="card-title fw-bold mb-0 lh-base">
+                                    <a href="{% url 'news:detail' news.slug %}" class="text-dark text-decoration-none">{{ news.title }}</a>
+                                </h6>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="bg-light p-3 text-center mb-4 border">
+            {% get_ad 'between_posts' as ad %}
+            {% if ad %}
+                <a href="{% url 'ads:click' ad.id %}" target="_blank">
+                    <img src="{{ ad.image.url }}" class="img-fluid" alt="{{ ad.title }}">
+                </a>
+            {% else %}
+                <span class="text-muted">Advertisement (Between Posts)</span>
+            {% endif %}
+        </div>
+
+        <!-- Section: Category Block (UK News) -->
+        <h4 class="widget-title mt-2">UK News</h4>
+        <div class="row mb-4">
+            {% with first_uk=uk_news|first %}
+            {% if first_uk %}
+            <div class="col-md-5">
+                <div class="card news-card h-100 bg-dark text-white border-0">
+                    <div class="card-img" style="height: 250px; background-color: #333; {% if first_uk.featured_image %}background-image: url('{{ first_uk.featured_image.url }}'); background-size: cover;{% endif %}"></div>
+                    <div class="card-img-overlay d-flex flex-column justify-content-end p-3" style="background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);">
+                        <h5 class="fw-bold">{{ first_uk.title }}</h5>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <div class="list-group list-group-flush border-0">
+                    {% for news in uk_news|slice:"1:" %}
+                    <a href="{% url 'news:detail' news.slug %}" class="list-group-item list-group-item-action py-3 border-bottom">
+                        <h6 class="mb-1 fw-bold">{{ news.title }}</h6>
+                        <small class="text-muted">{{ news.published_at|date:"M d, Y" }}</small>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <div class="alert alert-light border text-center py-4">
+                    <p class="mb-0 text-muted">UK News updates will appear here soon.</p>
+                </div>
+            </div>
+            {% endif %}
+            {% endwith %}
+        </div>
+
+        <!-- Section: Jobs & Events -->
+        <div class="row mt-5 mb-4">
+            <div class="col-md-6">
+                <h4 class="widget-title text-success"><i class="bi bi-briefcase"></i> Latest Jobs</h4>
+                <ul class="list-group list-group-flush border rounded shadow-sm">
+                    {% for job in jobs %}
+                    <li class="list-group-item py-3">
+                        <h6 class="fw-bold mb-1">{{ job.title }}</h6>
+                        <p class="mb-1 text-muted small"><i class="bi bi-building"></i> {{ job.company }} | <i class="bi bi-geo-alt"></i> {{ job.location }}</p>
+                    </li>
+                    {% endfor %}
+                    <li class="list-group-item py-2 text-center bg-light">
+                        <a href="{% url 'jobs:list' %}" class="text-decoration-none text-success fw-bold small">View All Jobs &rarr;</a>
+                    </li>
+                </ul>
+            </div>
+            <div class="col-md-6 mt-4 mt-md-0">
+                <h4 class="widget-title text-warning"><i class="bi bi-calendar-event"></i> Upcoming Events</h4>
+                <ul class="list-group list-group-flush border rounded shadow-sm">
+                    {% for event in events %}
+                    <li class="list-group-item py-3">
+                        <a href="{% url 'events:detail' event.slug %}" class="text-decoration-none text-dark">
+                            <div class="d-flex">
+                                <div class="bg-warning text-dark px-2 py-1 rounded text-center me-3" style="min-width: 50px;">
+                                    <small class="d-block text-uppercase fw-bold">{{ event.date|date:"M" }}</small>
+                                    <span class="fs-5 fw-bold">{{ event.date|date:"d" }}</span>
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold mb-1">{{ event.title }}</h6>
+                                    <p class="mb-0 text-muted small"><i class="bi bi-geo-alt"></i> {{ event.venue }}</p>
+                                </div>
+                            </div>
+                        </a>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item py-4 text-center text-muted small">
+                        No upcoming events scheduled.
+                    </li>
+                    {% endfor %}
+                    <li class="list-group-item py-2 text-center bg-light">
+                        <a href="{% url 'events:list' %}" class="text-decoration-none text-warning fw-bold small">View All Events &rarr;</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Right Sidebar Column (desktop only) -->
+    <div class="col-lg-4 mt-4 mt-lg-0 desktop-sidebar">
+        <!-- Ad Widget -->
+        <div class="sidebar-ad">
+            {% get_ad 'sidebar_top' as ad %}
+            {% if ad %}
+                <a href="{% url 'ads:click' ad.id %}" target="_blank">
+                    <img src="{{ ad.image.url }}" class="img-fluid" alt="{{ ad.title }}">
+                </a>
+            {% else %}
+                Square Advertisement (300x250)
+            {% endif %}
+        </div>
+
+        <!-- Widget: Trending News -->
+        <div class="card mb-4 border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom border-danger border-2">
+                <h5 class="mb-0 fw-bold text-danger"><i class="bi bi-graph-up-arrow"></i> Trending</h5>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for item in trending_news %}
+                <a href="{% url 'news:detail' item.slug %}" class="list-group-item list-group-item-action py-3 d-flex align-items-start">
+                    <h4 class="text-muted me-3 mb-0 fw-bold">{{ forloop.counter }}</h4>
+                    <div>
+                        <h6 class="mb-1 fw-bold">{{ item.title }}</h6>
+                    </div>
+                </a>
+                {% empty %}
+                <p class="p-3 mb-0 text-muted small">No trending news at the moment.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Ad Widget -->
+        <div class="sidebar-ad" style="min-height: 400px;">
+            {% get_ad 'sidebar_middle' as ad %}
+            {% if ad %}
+                <a href="{% url 'ads:click' ad.id %}" target="_blank">
+                    <img src="{{ ad.image.url }}" class="img-fluid" alt="{{ ad.title }}">
+                </a>
+            {% else %}
+                Vertical Advertisement (300x600)
+            {% endif %}
+        </div>
+        
+    </div>
+</div>
+{% endblock %}
